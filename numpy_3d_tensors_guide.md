@@ -172,3 +172,56 @@ X_merged = X_heads.transpose(0, 2, 1, 3).reshape(B, T, d_model)
 | **1D** | `(d_model,)` or `(T,)` | Single token embedding, bias vector, or one sequence's token IDs |
 | **2D** | `(T, d_model)` or `(d_in, d_out)` | One sequence of tokens, linear weight matrix, or `(T, T)` attention map |
 | **3D** | `(B, T, d_model)` | A full **batch** of sequences flowing through Transformer blocks |
+
+---
+
+## Part 4: Generating 3D Random Tensors, Sequences & Constant Batches
+
+When testing Transformer blocks, you constantly need dummy `(B, T, D)` activation tensors, `(B, T, T)` masks, and sequential test cubes.
+
+### 1. Random 3D Tensors (`randn`, `rand`, `randint`, `default_rng`)
+
+```python
+import numpy as np
+
+B, T, D = 2, 4, 8
+
+# 1. Standard Normal (mean=0, std=1) — standard dummy activation batch (B, T, D)
+X = np.random.randn(B, T, D)                 # shape: (2, 4, 8)
+
+# 2. Uniform [0, 1) — e.g., random 3D dropout mask
+dropout_mask = (np.random.rand(B, T, D) > 0.2).astype(np.float32)
+
+# 3. Random integers in [low, high)
+rand_cube = np.random.randint(0, 10, size=(B, T, D))
+
+# 4. Reproducible modern RNG (recommended for unit tests)
+rng = np.random.default_rng(seed=42)
+X_repro = rng.standard_normal((B, T, D))
+```
+
+> **Why `np.random.randn` is the default for testing Transformer layers:** Real normalized embeddings (after `LayerNorm`) have mean `0` and standard deviation `1` — `randn(B, T, D)` mimics real Transformer activations!
+
+### 2. Sequential 3D Tensors (`arange().reshape(B, T, D)`)
+
+Sequential 3D arrays are the best way to **debug slicing and head-splitting** because every element's value tells you where it came from:
+
+```python
+# Sequential values 0..23 arranged into (B=2, T=3, D=4)
+cube = np.arange(2 * 3 * 4).reshape(2, 3, 4)
+# Batch 0 holds 0..11; Batch 1 holds 12..23
+```
+
+### 3. Constant 3D Tensors (All Zeros, All Ones, or Any Specific Number)
+
+```python
+zeros_3d = np.zeros((B, T, D))               # All 0.0 (e.g., KV-cache pre-allocation)
+ones_3d = np.ones((B, T, D))                 # All 1.0
+custom_3d = np.full((B, T, D), 3.5)          # All 3.5 (any specific number)
+mask_3d = np.full((B, T, T), -1e9)           # All -1e9 (additive attention mask)
+
+# Match shape & dtype of an existing tensor `X`
+same_zeros = np.zeros_like(X)
+same_ones = np.ones_like(X)
+same_num = np.full_like(X, -99.0)
+```

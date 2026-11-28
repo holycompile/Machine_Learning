@@ -164,3 +164,62 @@ def self_attention_2d(X: np.ndarray, W_q: np.ndarray, W_k: np.ndarray, W_v: np.n
 ```
 
 Notice how clean 2D is for **1 sequence** — now when we train on **batches of sequences** simultaneously (`B` sequences at once), we step up to **3D tensors `(B, T, d_model)`**!
+
+---
+
+## Part 4: Generating 2D Random Matrices, Sequences & Constant Grids
+
+In Transformers, 2D matrices represent weight tables `(d_in, d_out)`, embedding tables `(vocab_size, d_model)`, and attention masks `(T, T)`. Here is how to generate them cleanly.
+
+### 1. Random 2D Matrices (`randn`, `rand`, `randint`, `default_rng`)
+
+Notice the subtle syntax difference: `randn(rows, cols)` takes **separate integers**, whereas `zeros((rows, cols))` and `full((rows, cols), val)` take a **shape tuple**!
+
+```python
+import numpy as np
+
+# 1. Standard Normal (mean=0, std=1) — ideal for Weight Initialization
+# Scaling by 0.02 (or 1/sqrt(d_in)) prevents activations from exploding
+W_q = np.random.randn(8, 4) * 0.02       # shape: (8, 4)
+
+# 2. Uniform [0, 1) — e.g., creating a 2D dropout mask
+keep_mask = (np.random.rand(3, 4) > 0.1).astype(np.float32)
+
+# 3. Random integers — e.g., a batch (B=2, T=5) of dummy token IDs
+token_ids = np.random.randint(0, 100, size=(2, 5))
+
+# 4. Reproducible modern RNG (takes a shape tuple!)
+rng = np.random.default_rng(seed=42)
+W_k = rng.standard_normal((8, 4)) * 0.02
+```
+
+> **Utility of `np.random.randn`:** Because `randn` has $\mu = 0$ and $\sigma = 1$, multiplying by `1 / np.sqrt(d_in)` (Xavier/LeCun scaling) keeps the variance of `X @ W` roughly equal to the variance of `X` — critical for deep Transformers!
+
+### 2. Sequences Reshaped into 2D (`arange` & `linspace`)
+
+```python
+# Create a sequential 2D test matrix (great for verifying slicing & transpose)
+grid = np.arange(12).reshape(3, 4)
+# [[ 0,  1,  2,  3],
+#  [ 4,  5,  6,  7],
+#  [ 8,  9, 10, 11]]
+
+# Positional indices column vector (T, 1) for sinusoidal positional encoding
+pos = np.arange(5)[:, np.newaxis]        # shape: (5, 1)
+```
+
+### 3. Constant & Special 2D Matrices (Zeros, Ones, Specific Numbers, Identity)
+
+```python
+zeros_2d = np.zeros((3, 4))              # All 0.0
+ones_2d = np.ones((3, 4))                # All 1.0
+fives_2d = np.full((3, 4), 5.0)          # All 5.0 (any specific number)
+mask_fill = np.full((4, 4), -1e9)        # All -1e9 (for attention masking)
+
+# Identity matrix (1s on diagonal, 0s elsewhere)
+I = np.eye(4)                            # shape: (4, 4)
+
+# Match an existing matrix `M`
+like_zeros = np.zeros_like(W_q)
+like_const = np.full_like(W_q, -1.0)
+```

@@ -171,3 +171,62 @@ v = np.array([1, 2, 3, 4])   # shape: (4,)
 row = v[np.newaxis, :]       # shape: (1, 4) -> 1 token with 4 features
 col = v[:, np.newaxis]       # shape: (4, 1) -> column vector
 ```
+
+---
+
+## Part 4: Generating 1D Random Arrays, Sequences & Constant Vectors
+
+When building ML models and Transformers, you rarely type arrays by hand — you generate them using NumPy factory functions.
+
+### 1. Random 1D Arrays (`randn`, `rand`, `randint`, `default_rng`)
+
+| Function | Distribution / Range | Common ML / Transformer Use |
+| :--- | :--- | :--- |
+| `np.random.randn(n)` | Standard Normal ($\mu=0, \sigma=1$) | Small random noise, 1D weight/bias perturbations |
+| `np.random.rand(n)` | Uniform in $[0, 1)$ | Dropout masks (`rand(n) > p`), random probabilities |
+| `np.random.randint(low, high, size=n)` | Random integers in `[low, high)` | Generating dummy token IDs `(T,)` for testing |
+| `rng = np.random.default_rng(42)` | Modern reproducible RNG | Recommended way to seed experiments (`rng.standard_normal(n)`, `rng.integers(...)`) |
+
+```python
+import numpy as np
+
+# 1. Standard normal (bell curve around 0) — most common in Deep Learning
+noise = np.random.randn(5)                   # shape: (5,), values roughly in [-3, 3]
+
+# 2. Uniform [0, 1)
+probs = np.random.rand(5)                    # shape: (5,), values in [0.0, 1.0)
+
+# 3. Random integers (e.g., 6 random token IDs from a vocab of 100)
+fake_tokens = np.random.randint(0, 100, size=6)  # shape: (6,)
+
+# 4. Reproducible modern RNG (same numbers every run)
+rng = np.random.default_rng(seed=42)
+repro_vec = rng.standard_normal(5)
+```
+
+> **Why `np.random.randn` is everywhere in ML:** Neural network weights and noise are usually initialized from a zero-mean Gaussian (`randn * 0.02`) so activations stay centered around 0 instead of skewing positive like `rand` (`[0, 1)`).
+
+### 2. Sequences (`np.arange` & `np.linspace`)
+
+```python
+# Evenly spaced integers (like Python range, but returns an ndarray)
+positions = np.arange(0, 10)        # [0, 1, 2, ..., 9] -> token positions (T,)
+evens = np.arange(0, 8, 2)          # [0, 2, 4, 6]      -> positional encoding indices
+
+# Exact number of evenly spaced floats between start and stop (inclusive)
+grid = np.linspace(0.0, 1.0, 5)     # [0.0, 0.25, 0.5, 0.75, 1.0]
+```
+
+### 3. Constant 1D Vectors (All Zeros, All Ones, or Any Specific Number)
+
+```python
+zeros = np.zeros(4)                 # [0., 0., 0., 0.]  -> bias init
+ones = np.ones(4)                   # [1., 1., 1., 1.]  -> LayerNorm gamma init
+sevens = np.full(4, 7.0)            # [7., 7., 7., 7.]  -> any custom constant
+neg_inf = np.full(4, -1e9)          # [-1e9, -1e9, -1e9, -1e9] -> mask fill
+
+# Match the shape and dtype of an existing vector `v`
+same_zeros = np.zeros_like(noise)
+same_ones = np.ones_like(noise)
+same_val = np.full_like(noise, 3.14)
+```
