@@ -481,3 +481,54 @@ extra ([2], y=1)   -> dw = [2.0] , db = 1.0
 **Explanation of the Output:** Weight gradients are proportional to the input feature (`dL/dwᵢ = (ŷ - y) * xᵢ`): when `ŷ = 4 > y = 3`, weights receive positive gradients `[2.0, 1.0]` so gradient descent (`w - lr * dw`) lowers `ŷ` toward `3`.
 
 ---
+
+### Problem 10: Gradient Descent Parameter Update Step
+**Difficulty:** Easy | **Topic:** Gradient descent • learning rate • non-mutating parameter update
+
+**What You Are Building:** Update weights `w` and bias `b` using gradients `(dw, db)` and `learning_rate`, WITHOUT mutating the caller's `w` array.
+
+**Worked Calculation:**
+Old `w = [1.0, 2.0]`, `b = 0.5`, gradients `dw = [0.2, -0.4]`, `db = 0.1`, learning rate `η = 0.5`:
+1. `w_new[0] = 1.0 - 0.5 * 0.2 = 0.9`
+2. `w_new[1] = 2.0 - 0.5 * (-0.4) = 2.2`
+3. `b_new = 0.5 - 0.5 * 0.1 = 0.45`
+4. Original `w` must remain `[1.0, 2.0]`.
+
+**Function Signature / Starter Code:**
+```python
+import numpy as np
+
+def gradient_descent_step(w: np.ndarray, b: float, dw: np.ndarray, db: float, learning_rate: float) -> tuple[np.ndarray, float]:
+```
+
+**Why This Matters Later:** Backpropagation computes gradients; gradient descent consumes those gradients to take one downhill step. Keeping updates pure prevents subtle aliasing bugs.
+
+**Your Turn — Extra Tests:**
+- `learning_rate = 0.1` -> `w_new = [0.98, 2.04]`, `b_new = 0.49`
+- All gradients zero -> parameters remain unchanged
+- Negative gradient increases the corresponding parameter
+
+**Solution:**
+```python
+import numpy as np
+
+def gradient_descent_step(
+    w: np.ndarray, b: float, dw: np.ndarray, db: float, learning_rate: float
+) -> tuple[np.ndarray, float]:
+    w_arr = np.asarray(w, dtype=np.float64)
+    dw_arr = np.asarray(dw, dtype=np.float64)
+    w_new = w_arr - learning_rate * dw_arr
+    b_new = float(b - learning_rate * db)
+    return w_new, b_new
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+lr=0.5 -> w_new = array([0.9, 2.2]) , b_new = 0.45 , orig w = array([1., 2.])
+lr=0.1 -> w_new = [0.98, 2.04] , b_new = 0.49
+zero grads -> w_new = [1.0, 2.0] , b_new = 0.5
+```
+
+**Explanation of the Output:** Using `-` creates a new array `w_new` instead of in-place `-=`, leaving `w_orig = [1.0, 2.0]` untouched. Notice how positive `dw[0] = 0.2` decreases `w[0]` (`1.0 -> 0.9`), whereas negative `dw[1] = -0.4` *increases* `w[1]` (`2.0 -> 2.2`).
+
+---
