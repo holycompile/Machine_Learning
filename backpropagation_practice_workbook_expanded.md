@@ -375,3 +375,57 @@ sigmoid([0., 1., -1.]) = [0.5, 0.731059, 0.268941]
 **Explanation of the Output:** Clipping to `[-500, 500]` and splitting `safe >= 0` vs `safe < 0` prevents `exp` overflow on huge inputs while returning exact symmetric probabilities (`0.8808 + 0.1192 = 1.0` for `+2` and `-2`). Note `sigmoid_derivative_from_output` peaks at `0.25` when `s = 0.5` and drops symmetrically to `0.16` at both `s = 0.8` and `s = 0.2`.
 
 ---
+
+## Part 3 — From One Neuron to a Network
+
+*Now combine arrays, dot products, activations, and derivatives to move from isolated math functions to trainable neurons.*
+
+### Problem 8: One Neuron: Forward Pass
+**Difficulty:** Easy | **Topic:** Dot product • weighted sum • bias • ReLU activation
+
+**What You Are Building:** Compute one neuron's weighted sum `z = w · x + b` and return BOTH `(z, ReLU(z))`.
+
+**Worked Calculation:**
+Inputs `x = [2, -1]`, weights `w = [0.5, 3]`, bias `b = 1`:
+1. Elementwise products: `[2 * 0.5, -1 * 3] = [1.0, -3.0]`.
+2. Dot product: `1.0 + (-3.0) = -2.0`.
+3. Add bias: `z = -2.0 + 1.0 = -1.0`.
+4. Apply ReLU: `ReLU(-1.0) = 0.0`. Return `(-1.0, 0.0)`.
+
+**Function Signature / Starter Code:**
+```python
+import numpy as np
+
+def neuron_forward(inputs: np.ndarray, weights: np.ndarray, bias: float) -> tuple[float, float]:
+```
+
+**Why This Matters Later:** Keeping `z` alongside `a = ReLU(z)` is essential so the backward pass knows whether `z > 0`.
+
+**Your Turn — Extra Tests:**
+- `x = [1, 2], w = [2, 1], b = 0` -> `z = 4.0, output = 4.0`
+- `x = [1, 1], w = [-2, -3], b = 1` -> `z = -4.0, output = 0.0`
+- 3-element vector `x = [1, -2, 3], w = [2, 0.5, -1], b = 1` -> `z = -1.0, output = 0.0`
+
+**Solution:**
+```python
+import numpy as np
+
+def neuron_forward(inputs: np.ndarray, weights: np.ndarray, bias: float) -> tuple[float, float]:
+    x = np.asarray(inputs, dtype=np.float64)
+    w = np.asarray(weights, dtype=np.float64)
+    z = float(np.dot(x, w) + bias)
+    a = float(max(0.0, z))
+    return z, a
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+neuron_forward([2, -1], [0.5, 3], 1.0) = (-1.0, 0.0)
+extra [1, 2], [2, 1], 0.0              = (4.0, 4.0)
+extra [1, 1], [-2, -3], 1.0            = (-4.0, 0.0)
+extra 3D [1,-2,3], [2,0.5,-1], 1.0     = (-1.0, 0.0)
+```
+
+**Explanation of the Output:** `np.dot(x, w)` sums all elementwise products regardless of input dimension (2D or 3D vectors). When `z = -1.0 < 0`, ReLU clamps output to `0.0` while preserving `z = -1.0` for the backward pass.
+
+---
