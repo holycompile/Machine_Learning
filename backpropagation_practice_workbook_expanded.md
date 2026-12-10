@@ -260,3 +260,58 @@ tiny_graph_gradients(2.0, 1.0, -1.0) = (2.0, 4.0, 2.0)
 **Explanation of the Output:** Notice the classic multiplication swap pattern: `dL/dx` multiplies `dL/da` by the *other* input `w`, while `dL/dw` multiplies `dL/da` by `x`. Addition acts as a gradient distributor (`* 1.0` to both `a` and `c`).
 
 ---
+
+### Problem 6: ReLU: Forward Pass and Backward Pass
+**Difficulty:** Easy | **Topic:** Activation functions • piecewise functions • gradient masks
+
+**What You Are Building:** Implement `relu(x)` (`max(0, x)`) and `relu_derivative(x)` (`1` if `x > 0` else `0`) supporting BOTH Python scalars and NumPy arrays.
+
+**Worked Calculation:**
+1. Forward on `[-2, 0, 3]` -> `[0, 0, 3]` (negatives shut off; positives pass unchanged).
+2. Derivative on `[-2, 0, 3]` -> `[0, 0, 1]` (using the convention derivative at `0` equals `0`).
+3. Preserving input type: passing a scalar float like `-2.0` returns `0.0` (`float`), while passing an `ndarray` returns an `ndarray` of the same shape.
+
+**Function Signature / Starter Code:**
+```python
+import numpy as np
+
+def relu(x: float | np.ndarray) -> float | np.ndarray:
+def relu_derivative(x: float | np.ndarray) -> float | np.ndarray:
+```
+
+**Why This Matters Later:** During backprop, you must keep pre-activation `z` (not just `a = relu(z)`) to build the `z > 0` gradient mask accurately.
+
+**Your Turn — Extra Tests:**
+- `[-4.0, -1.0]` -> ReLU `[0.0, 0.0]`, derivative `[0.0, 0.0]`
+- `[1.0, 5.0]` -> ReLU `[1.0, 5.0]`, derivative `[1.0, 1.0]`
+- `[0.0]` -> ReLU `[0.0]`, derivative `[0.0]`
+
+**Solution:**
+```python
+import numpy as np
+
+def relu(x: float | np.ndarray) -> float | np.ndarray:
+    if np.isscalar(x):
+        return float(max(0.0, float(x)))
+    arr = np.asarray(x, dtype=np.float64)
+    return np.maximum(0.0, arr)
+
+def relu_derivative(x: float | np.ndarray) -> float | np.ndarray:
+    if np.isscalar(x):
+        return 1.0 if float(x) > 0.0 else 0.0
+    arr = np.asarray(x, dtype=np.float64)
+    return (arr > 0.0).astype(np.float64)
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+Scalar relu(-2.0) = 0.0 | relu(3.0) = 3.0
+Array  relu([-2, 0, 3])            = array([0., 0., 3.])
+Array  relu_derivative([-2, 0, 3]) = array([0., 0., 1.])
+Extra  [-4, -1] relu / deriv       = [0.0, 0.0] / [0.0, 0.0]
+Extra  [1, 5] deriv / [0] deriv    = [1.0, 1.0] / [0.0]
+```
+
+**Explanation of the Output:** `np.isscalar(x)` cleanly separates Python numbers (returning Python `float`) from NumPy arrays (returning `float64` `ndarray`). Both `0.0` and negative entries produce `0.0` in `relu_derivative`, gating off inactive neurons during backprop.
+
+---
