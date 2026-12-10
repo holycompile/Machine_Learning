@@ -315,3 +315,63 @@ Extra  [1, 5] deriv / [0] deriv    = [1.0, 1.0] / [0.0]
 **Explanation of the Output:** `np.isscalar(x)` cleanly separates Python numbers (returning Python `float`) from NumPy arrays (returning `float64` `ndarray`). Both `0.0` and negative entries produce `0.0` in `relu_derivative`, gating off inactive neurons during backprop.
 
 ---
+
+### Problem 7: Sigmoid and Its Derivative
+**Difficulty:** Easy | **Topic:** Sigmoid activation • exponential function • activation gradient
+
+**What You Are Building:** Implement `sigmoid(x) = 1 / (1 + e^(-x))` (overflow-safe for scalars and arrays) and `sigmoid_derivative_from_output(s) = s * (1 - s)`.
+
+**Worked Calculation:**
+1. At `x = 0.0`: `e^0 = 1.0`, so `σ(0) = 1 / (1 + 1) = 0.5`.
+2. Derivative uses the *already-computed* sigmoid output `s`: `σ'(x) = s * (1 - s)`.
+3. If `s = 0.5`, `σ' = 0.5 * 0.5 = 0.25`. If `s = 0.8`, `σ' = 0.8 * 0.2 = 0.16`.
+
+**Function Signature / Starter Code:**
+```python
+import numpy as np
+
+def sigmoid(x: float | np.ndarray) -> float | np.ndarray:
+def sigmoid_derivative_from_output(s: float | np.ndarray) -> float | np.ndarray:
+```
+
+**Why This Matters Later:** Caching forward activation `s` avoids recomputing `exp(-x)` during backprop and maps logits cleanly into `(0, 1)` probabilities.
+
+**Your Turn — Extra Tests:**
+- `sigmoid(2.0)` -> approx `0.8808`
+- `sigmoid(-2.0)` -> approx `0.1192`
+- `sigmoid_derivative_from_output(0.2)` -> `0.16`
+- Array `np.array([0.0, 1.0, -1.0])`
+
+**Solution:**
+```python
+import numpy as np
+
+def sigmoid(x: float | np.ndarray) -> float | np.ndarray:
+    arr = np.asarray(x, dtype=np.float64)
+    safe = np.clip(arr, -500.0, 500.0)
+    res = np.where(
+        safe >= 0.0,
+        1.0 / (1.0 + np.exp(-safe)),
+        np.exp(safe) / (1.0 + np.exp(safe)),
+    )
+    return float(res) if np.isscalar(x) else res
+
+def sigmoid_derivative_from_output(s: float | np.ndarray) -> float | np.ndarray:
+    if np.isscalar(s):
+        sv = float(s)
+        return sv * (1.0 - sv)
+    s_arr = np.asarray(s, dtype=np.float64)
+    return s_arr * (1.0 - s_arr)
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+sigmoid(0.0)  = 0.5
+deriv(0.5)    = 0.25 | deriv(0.8) = 0.16 | deriv(0.2) = 0.16
+sigmoid(2.0)  = 0.8808 | sigmoid(-2.0) = 0.1192
+sigmoid([0., 1., -1.]) = [0.5, 0.731059, 0.268941]
+```
+
+**Explanation of the Output:** Clipping to `[-500, 500]` and splitting `safe >= 0` vs `safe < 0` prevents `exp` overflow on huge inputs while returning exact symmetric probabilities (`0.8808 + 0.1192 = 1.0` for `+2` and `-2`). Note `sigmoid_derivative_from_output` peaks at `0.25` when `s = 0.5` and drops symmetrically to `0.16` at both `s = 0.8` and `s = 0.2`.
+
+---
