@@ -119,3 +119,45 @@ power_derivative(0.0, 0) = 0.0
 **Explanation of the Output:** Checking `if n == 0: return 0.0` before computing `x ** (n - 1)` avoids `ZeroDivisionError` at `x = 0, n = 0` while returning `0.0` for all constants. For `(2.0, 4)`, `4 * (2.0 ** 3) = 32.0`, and for `(-3.0, 2)`, `2 * (-3.0) = -6.0`.
 
 ---
+
+### Problem 3: Numerical Derivative (Central Finite Differences)
+**Difficulty:** Easy | **Topic:** Finite differences • central difference • gradient checking
+
+**What You Are Building:** Estimate the derivative of any scalar function `f(x)` using nearby function values rather than a symbolic rule.
+
+**Worked Calculation:**
+Use `f(x) = x²` at `x = 3.0` with step `h = 1e-5`:
+1. Evaluate slightly right and left: `f(3.00001) = 9.0000600001` and `f(2.99999) = 8.9999400001`.
+2. Central difference: `[f(x + h) - f(x - h)] / (2 * h) = 0.00012 / 0.00002 = 6.0`.
+3. Very large `h` gives rough estimates; excessively tiny `h` (e.g. `1e-16`) suffers floating-point cancellation.
+
+**Function Signature / Starter Code:**
+```python
+def numerical_derivative(f, x: float, h: float = 1e-5) -> float:
+```
+
+**Why This Matters Later:** In Problems 11 and 12, you compare hand-derived analytical backprop gradients against this numerical estimate to catch transpose or sign bugs.
+
+**Your Turn — Extra Tests:**
+- `f(x) = x³` at `x = 2.0` -> approx `12.0`
+- `f(x) = 5x` at `x = -3.0` -> approx `5.0`
+- Compare `h = 1e-4` vs `h = 1e-5` on `x³` at `x = 2.0`
+
+**Solution:**
+```python
+def numerical_derivative(f, x: float, h: float = 1e-5) -> float:
+    return float((f(x + h) - f(x - h)) / (2.0 * h))
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+d/dx(x^2) at x=3.0 (h=1e-5) = 6.0000000000
+d/dx(2x+1) at x=4.0         = 1.9999999999
+d/dx(x^3) at x=2.0 (h=1e-5) = 12.0000000002
+d/dx(x^3) at x=2.0 (h=1e-4) = 12.0000000100
+d/dx(5x) at x=-3.0          = 5.0000000000
+```
+
+**Explanation of the Output:** Because central differences cancel out the `O(h)` error term (leaving `O(h²)` error), `x³` at `x = 2.0` with `h = 1e-5` produces `12.0000000002` (accurate to 10 digits), while `h = 1e-4` produces `12.0000000100` (`100x` larger `h²` error, still `1e-8` accurate).
+
+---
