@@ -429,3 +429,55 @@ extra 3D [1,-2,3], [2,0.5,-1], 1.0     = (-1.0, 0.0)
 **Explanation of the Output:** `np.dot(x, w)` sums all elementwise products regardless of input dimension (2D or 3D vectors). When `z = -1.0 < 0`, ReLU clamps output to `0.0` while preserving `z = -1.0` for the backward pass.
 
 ---
+
+### Problem 9: Gradients for One Linear Neuron
+**Difficulty:** Medium | **Topic:** Loss derivative • weight gradients • bias gradient
+
+**What You Are Building:** For a linear neuron `ŷ = w · x + b` with squared loss `L = 0.5 * (ŷ - y)²`, return `(dL/dw, dL/db)`.
+
+**Worked Calculation:**
+Given `x = [2, 1]`, `w = [1, 2]`, `b = 0`:
+1. Forward prediction: `ŷ = (1 * 2) + (2 * 1) + 0 = 4.0`.
+2. When `y = 4.0`: prediction matches target, so `dL/dŷ = 4 - 4 = 0.0` and gradients are `(array([0.0, 0.0]), 0.0)`.
+3. When `y = 3.0`: `dL/dŷ = ŷ - y = 4 - 3 = 1.0`. Since `dŷ/dwᵢ = xᵢ`, `dL/dw = 1.0 * [2, 1] = [2.0, 1.0]`. Since `dŷ/db = 1`, `dL/db = 1.0`.
+
+**Function Signature / Starter Code:**
+```python
+import numpy as np
+
+def linear_neuron_gradients(x: np.ndarray, w: np.ndarray, b: float, y: float) -> tuple[np.ndarray, float]:
+```
+
+**Why This Matters Later:** These exact gradients tell gradient descent which direction to adjust every weight and bias.
+
+**Your Turn — Extra Tests:**
+- `x = [1, 3], w = [1, 1], b = 0, y = 2` -> `ŷ = 4`, `dL/dŷ = 2`, `dw = [2, 6], db = 2`
+- `x = [2], w = [1], b = 0, y = 1` -> `ŷ = 2`, `dL/dŷ = 1`, `dw = [2], db = 1`
+
+**Solution:**
+```python
+import numpy as np
+
+def linear_neuron_gradients(
+    x: np.ndarray, w: np.ndarray, b: float, y: float
+) -> tuple[np.ndarray, float]:
+    x_arr = np.asarray(x, dtype=np.float64)
+    w_arr = np.asarray(w, dtype=np.float64)
+    y_hat = float(np.dot(w_arr, x_arr) + b)
+    dL_dy_hat = y_hat - float(y)
+    dL_dw = dL_dy_hat * x_arr
+    dL_db = float(dL_dy_hat)
+    return dL_dw, dL_db
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+y=3.0 -> dw = array([2., 1.]) , db = 1.0
+y=4.0 -> dw = array([0., 0.]) , db = 0.0
+extra ([1,3], y=2) -> dw = [2.0, 6.0] , db = 2.0
+extra ([2], y=1)   -> dw = [2.0] , db = 1.0
+```
+
+**Explanation of the Output:** Weight gradients are proportional to the input feature (`dL/dwᵢ = (ŷ - y) * xᵢ`): when `ŷ = 4 > y = 3`, weights receive positive gradients `[2.0, 1.0]` so gradient descent (`w - lr * dw`) lowers `ŷ` toward `3`.
+
+---
