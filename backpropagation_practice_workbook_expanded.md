@@ -161,3 +161,52 @@ d/dx(5x) at x=-3.0          = 5.0000000000
 **Explanation of the Output:** Because central differences cancel out the `O(h)` error term (leaving `O(h²)` error), `x³` at `x = 2.0` with `h = 1e-5` produces `12.0000000002` (accurate to 10 digits), while `h = 1e-4` produces `12.0000000100` (`100x` larger `h²` error, still `1e-8` accurate).
 
 ---
+
+## Part 2 — The Chain Rule, One Link at a Time
+
+*A neural network is a sequence of operations. The chain rule calculates how an early change affects the final loss by multiplying local derivatives backward.*
+
+### Problem 4: Chain Rule for Two Functions
+**Difficulty:** Easy | **Topic:** Function composition • local derivatives • chain rule
+
+**What You Are Building:** Differentiate `f(x) = (g(x))²` where `g(x) = 3x + 1` using step-by-step chain rule multiplication.
+
+**Worked Calculation:**
+At `x = 2.0`:
+1. **Forward inner value:** `g(2) = 3 * 2 + 1 = 7`.
+2. **Outer derivative:** since `f = g²`, `df/dg = 2g = 2 * 7 = 14`.
+3. **Inner derivative:** `dg/dx = 3`.
+4. **Multiply local derivatives:** `df/dx = (df/dg) * (dg/dx) = 14 * 3 = 42.0`.
+
+**Function Signature / Starter Code:**
+```python
+def chain_rule_two_steps(x: float) -> float:
+```
+
+**Why This Matters Later:** Multi-layer networks apply this exact pattern: save each layer's intermediate output during forward pass, then multiply upstream gradient by local derivative backward.
+
+**Your Turn — Extra Tests:**
+- `x = 0.0` -> `g = 1.0`, derivative = `2 * 1 * 3 = 6.0`
+- `x = 1.0` -> `g = 4.0`, derivative = `2 * 4 * 3 = 24.0`
+- `x = -1.0` -> `g = -2.0`, derivative = `2 * (-2) * 3 = -12.0`
+
+**Solution:**
+```python
+def chain_rule_two_steps(x: float) -> float:
+    g = 3.0 * x + 1.0
+    df_dg = 2.0 * g
+    dg_dx = 3.0
+    return float(df_dg * dg_dx)
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+chain_rule_two_steps(2.0) = 42.0
+chain_rule_two_steps(0.0) = 6.0
+chain_rule_two_steps(1.0) = 24.0
+chain_rule_two_steps(-1.0) = -12.0
+```
+
+**Explanation of the Output:** Evaluating `g = 3x + 1` first gives the exact intermediate value needed by the outer derivative `2g`. Multiplying `2g` by the constant inner slope `3` returns `42.0` at `x=2.0`, `6.0` at `x=0.0`, `24.0` at `x=1.0`, and `-12.0` at `x=-1.0`.
+
+---
