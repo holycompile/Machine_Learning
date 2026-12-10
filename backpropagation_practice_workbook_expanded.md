@@ -532,3 +532,79 @@ zero grads -> w_new = [1.0, 2.0] , b_new = 0.5
 **Explanation of the Output:** Using `-` creates a new array `w_new` instead of in-place `-=`, leaving `w_orig = [1.0, 2.0]` untouched. Notice how positive `dw[0] = 0.2` decreases `w[0]` (`1.0 -> 0.9`), whereas negative `dw[1] = -0.4` *increases* `w[1]` (`2.0 -> 2.2`).
 
 ---
+
+## Part 4 — The Two-Layer Backpropagation Capstone
+
+*Combine forward caching, matrix chain rules, ReLU masking, and numerical gradient verification into complete two-layer networks.*
+
+### Problem 11: Backpropagate Through a 2-Layer Network
+**Difficulty:** Medium | **Topic:** Multi-layer graph • forward cache • matrix chain rule • ReLU gradient blocking
+
+**What You Are Building:** Implement `two_layer_forward_backward(x, y, W1, b1, W2, b2)` for 2 inputs -> 2 hidden ReLU neurons (`z1 = W1 @ x + b1`) -> 1 linear output (`ŷ = W2 @ a1 + b2`) with loss `L = 0.5 * (ŷ - y)²`.
+
+**Worked Calculation:**
+Use `x = [1, 2]`, `y = 5`, `W1 = [[1, 0], [0, 1]]`, `b1 = [0, 0]`, `W2 = [1, 1]`, `b2 = 0`:
+1. **Forward:** `z1 = W1 @ x + b1 = [1, 2]`, `a1 = ReLU(z1) = [1, 2]`, `ŷ = W2 @ a1 + b2 = 3`, `L = 0.5 * (3 - 5)² = 2.0`.
+2. **Loss gradient:** `dL/dŷ = ŷ - y = 3 - 5 = -2.0`.
+3. **Output layer:** `dW2 = dL/dŷ * a1 = [-2.0, -4.0]`, `db2 = -2.0`, `dL/da1 = dL/dŷ * W2 = [-2.0, -2.0]`.
+4. **Hidden ReLU:** since `z1 = [1, 2] > 0`, `relu_mask = [1, 1]`, so `dL/dz1 = [-2.0, -2.0]`.
+5. **First layer:** `dW1 = np.outer(dL/dz1, x) = [[-2.0, -4.0], [-2.0, -4.0]]`, `db1 = [-2.0, -2.0]`.
+
+**Function Signature / Starter Code:**
+```python
+import numpy as np
+
+def two_layer_forward_backward(
+    x: np.ndarray, y: float, W1: np.ndarray, b1: np.ndarray, W2: np.ndarray, b2: float
+) -> tuple[float, np.ndarray, np.ndarray, np.ndarray, float]:
+```
+
+**Why This Matters Later:** If a hidden pre-activation `z1[i]` is negative or zero, `relu_derivative(z1[i]) == 0` blocks the entire gradient flowing into row `i` of `W1` and `b1[i]`. Always cache `z1`—never infer the mask from `a1` alone.
+
+**Your Turn — Extra Tests:**
+- Make one hidden pre-activation negative (`b1 = [-5.0, 0.0]`) -> neuron 0's row of `dW1` and `db1[0]` become `0.0`!
+- Make both hidden pre-activations negative (`b1 = [-5.0, -5.0]`) -> `dW1` and `db1` become all zeros!
+- Check analytical `dW1[0, 1]` against `numerical_derivative` from Problem 3 (`error < 1e-9`)!
+
+**Solution:**
+```python
+import numpy as np
+
+def two_layer_forward_backward(
+    x: np.ndarray, y: float, W1: np.ndarray, b1: np.ndarray, W2: np.ndarray, b2: float
+) -> tuple[float, np.ndarray, np.ndarray, np.ndarray, float]:
+    x_arr = np.asarray(x, dtype=np.float64)
+    W1_arr = np.asarray(W1, dtype=np.float64)
+    b1_arr = np.asarray(b1, dtype=np.float64)
+    W2_arr = np.asarray(W2, dtype=np.float64)
+
+    # Forward pass
+    z1 = W1_arr @ x_arr + b1_arr
+    a1 = np.maximum(0.0, z1)
+    y_hat = float(W2_arr @ a1 + b2)
+    loss = float(0.5 * (y_hat - float(y)) ** 2)
+
+    # Backward pass
+    dL_dy_hat = y_hat - float(y)
+    dW2 = dL_dy_hat * a1
+    db2 = float(dL_dy_hat)
+    dL_da1 = dL_dy_hat * W2_arr
+    dL_dz1 = dL_da1 * (z1 > 0.0).astype(np.float64)
+    dW1 = np.outer(dL_dz1, x_arr)
+    db1 = dL_dz1.copy()
+    return loss, dW1, db1, dW2, db2
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+Worked example -> loss=2.0, db2=-2.0
+dW1 = [[-2.0, -4.0], [-2.0, -4.0]] | db1 = [-2.0, -2.0] | dW2 = [-2.0, -4.0]
+
+One hidden neuron negative -> dW1 = [[-0.0, -0.0], [-3.0, -6.0]] | db1 = [-0.0, -3.0] | dW2 = [-0.0, -6.0]
+Both hidden negative       -> dW1 = [[-0.0, -0.0], [-0.0, -0.0]] | db1 = [-0.0, -0.0] | loss = 12.5
+Numerical check W1[0,1]: analytical=-4.0, numerical=-4.00000000
+```
+
+**Explanation of the Output:** In the worked example, both hidden neurons fire (`z1 = [1, 2]`), passing `[-2, -2]` back to `W1` and `b1`. When `b1 = [-5, 0]`, hidden neuron 0 outputs `0`, so `dW1[0] = [0, 0]` and `db1[0] = 0`, while neuron 1 receives the larger error gradient `-3.0` (`ŷ = 2` vs `y = 5`). Numerical finite differences match `dW1[0, 1] = -4.0` to 8+ decimal places.
+
+---
