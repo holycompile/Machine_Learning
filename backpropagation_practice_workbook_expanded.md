@@ -210,3 +210,53 @@ chain_rule_two_steps(-1.0) = -12.0
 **Explanation of the Output:** Evaluating `g = 3x + 1` first gives the exact intermediate value needed by the outer derivative `2g`. Multiplying `2g` by the constant inner slope `3` returns `42.0` at `x=2.0`, `6.0` at `x=0.0`, `24.0` at `x=1.0`, and `-12.0` at `x=-1.0`.
 
 ---
+
+### Problem 5: Backpropagate Through a Tiny Expression
+**Difficulty:** Medium | **Topic:** Computational graph • local gradients • backward accumulation
+
+**What You Are Building:** Compute gradients `(dL/dx, dL/dw, dL/dc)` for the 3-node graph: `a = x * w`, `b = a + c`, `L = b²`.
+
+**Worked Calculation:**
+For `x = 2.0, w = 3.0, c = 1.0`:
+1. **Forward pass:** `a = 2 * 3 = 6`, `b = 6 + 1 = 7`, `L = 7² = 49`.
+2. **Start backward at loss:** `dL/db = 2b = 14`.
+3. **Through addition `b = a + c`:** both branches have local derivative `1`, so `dL/da = 14 * 1 = 14` and `dL/dc = 14 * 1 = 14`.
+4. **Through multiplication `a = x * w`:** `da/dx = w = 3` and `da/dw = x = 2`, giving `dL/dx = 14 * 3 = 42.0`, `dL/dw = 14 * 2 = 28.0`, `dL/dc = 14.0`.
+
+**Function Signature / Starter Code:**
+```python
+def tiny_graph_gradients(x: float, w: float, c: float) -> tuple[float, float, float]:
+```
+
+**Why This Matters Later:** Every neural network is a larger computation graph built from these exact multiply, add, and loss nodes.
+
+**Your Turn — Extra Tests:**
+- `x = 1, w = 2, c = 0` -> `b = 2`; gradients `(8.0, 4.0, 4.0)`
+- `x = 2, w = 1, c = -1` -> `b = 1`; gradients `(2.0, 4.0, 2.0)`
+
+**Solution:**
+```python
+def tiny_graph_gradients(x: float, w: float, c: float) -> tuple[float, float, float]:
+    # Forward pass
+    a = x * w
+    b = a + c
+
+    # Backward pass (reverse order)
+    dL_db = 2.0 * b
+    dL_da = dL_db * 1.0
+    dL_dc = dL_db * 1.0
+    dL_dx = dL_da * w
+    dL_dw = dL_da * x
+    return float(dL_dx), float(dL_dw), float(dL_dc)
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+tiny_graph_gradients(2.0, 3.0, 1.0) = (42.0, 28.0, 14.0)
+tiny_graph_gradients(1.0, 2.0, 0.0) = (8.0, 4.0, 4.0)
+tiny_graph_gradients(2.0, 1.0, -1.0) = (2.0, 4.0, 2.0)
+```
+
+**Explanation of the Output:** Notice the classic multiplication swap pattern: `dL/dx` multiplies `dL/da` by the *other* input `w`, while `dL/dw` multiplies `dL/da` by `x`. Addition acts as a gradient distributor (`* 1.0` to both `a` and `c`).
+
+---
