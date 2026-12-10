@@ -72,3 +72,50 @@ extra identical [3., -1.]               = 0.0
 **Explanation of the Output:** In the main example, elementwise differences `[1.0, 2.0]` square to `[1.0, 4.0]` and sum to `5.0`. Casting with `float(...)` ensures a clean Python `float` rather than a 0D NumPy scalar, and extra test `[1.5, 2.5] - [1.0, 2.0] = [0.5, 0.5]` sums `0.25 + 0.25 = 0.5`.
 
 ---
+
+### Problem 2: Derivative of a Power
+**Difficulty:** Easy | **Topic:** Power rule • analytical differentiation • rate of change
+
+**What You Are Building:** Write a function that returns the exact derivative of `f(x) = x^n` evaluated at a supplied `x`.
+
+**Worked Calculation:**
+1. For `f(x) = x²`, the power rule says `f'(x) = 2x`. At `x = 3`: `f'(3) = 2 * 3 = 6.0`.
+2. For `f(x) = x³`, `f'(x) = 3x²`. At `x = 2`: `3 * 2² = 3 * 4 = 12.0`.
+3. If `n = 0`, `f(x) = x^0 = 1` (a constant), so its derivative is `0.0`—guarding `0 ** -1` when `x = 0`.
+
+**Function Signature / Starter Code:**
+```python
+def power_derivative(x: float, n: int | float) -> float:
+```
+
+**Why This Matters Later:** Backpropagation repeatedly computes analytical derivatives: how much does the loss change when one intermediate value or parameter changes?
+
+**Your Turn — Extra Tests:**
+- `x = 4, n = 2` -> `8.0`
+- `x = 2, n = 4` -> `32.0`
+- `x = -3, n = 2` -> `-6.0`
+- `x = 5, n = 1` -> `1.0`
+
+**Solution:**
+```python
+def power_derivative(x: float, n: int | float) -> float:
+    if n == 0:
+        return 0.0
+    return float(n * (x ** (n - 1)))
+```
+
+**Verified Run Output (Expected + Extra Tests Executed in Python 3.13):**
+```text
+power_derivative(3.0, 2) = 6.0
+power_derivative(2.0, 3) = 12.0
+power_derivative(7.0, 0) = 0.0
+power_derivative(4.0, 2) = 8.0
+power_derivative(2.0, 4) = 32.0
+power_derivative(-3.0, 2) = -6.0
+power_derivative(5.0, 1) = 1.0
+power_derivative(0.0, 0) = 0.0
+```
+
+**Explanation of the Output:** Checking `if n == 0: return 0.0` before computing `x ** (n - 1)` avoids `ZeroDivisionError` at `x = 0, n = 0` while returning `0.0` for all constants. For `(2.0, 4)`, `4 * (2.0 ** 3) = 32.0`, and for `(-3.0, 2)`, `2 * (-3.0) = -6.0`.
+
+---
